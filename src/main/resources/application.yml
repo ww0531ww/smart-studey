@@ -2,6 +2,10 @@ server:
   port: 8080
 
 spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
     url: jdbc:mysql:///smart_learning?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2b8
@@ -16,7 +20,24 @@ spring:
       minimum-idle: 10 #最小空闲连接数量
       pool-name: SPHHikariPool # 连接池名称
 
+  # 配置JSON序列化和反序列化时的日期时间格式及时区设置
+
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss #指定日期时间的格式化模式，用于JSON序列化时将Date对象转换为字符串
+    time-zone: GMT+8 #指定时区，用于日期时间的序列化和反序列化处理
+
+
 #用于打印框架生成的sql语句，便于调试
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+#  global-config:
+#    db-config:
+#      logic-delete-field: isDelete
+
+minio:
+  endpoint: http://192.168.66.100:9000
+  access-key: minioadmin
+  secret-key: minioadmin
+  bucket-name: smart-learning

@@ -1,6 +1,8 @@
 package com.ww0531ww.smartlearning.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -18,10 +20,14 @@ public class BaseEntity implements Serializable {
     private Date createTime;
 
     @Schema(description = "修改时间")
+    @JsonIgnore
+//    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private Date updateTime;
 
     @Schema(description = "逻辑删除")
     @TableField("is_deleted")
+    @JsonIgnore
+    @TableLogic
     private Byte isDeleted;
 
 }
