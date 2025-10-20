@@ -134,7 +134,7 @@ public class BannerController {
             @Parameter(description = "轮播图ID") @PathVariable Long id, 
             @Parameter(description = "是否启用，true为启用，false为禁用") @RequestParam Boolean isActive) {
         Result<Void> result = bannerService.toggleBannerStatus(id, isActive);
-        log.info("修改id={}的轮播图状态为{}", id, isActive ? "启用" : "禁用");
+        log.info("修改id={}的轮播图状态为：{}", id, isActive ? "启用" : "禁用");
         return result;
     }
 } 

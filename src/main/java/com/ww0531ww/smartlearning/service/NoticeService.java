@@ -10,52 +10,59 @@ import java.util.List;
  * 公告服务接口
  */
 public interface NoticeService extends IService<Notice> {
+
     /**
-     * 获取所有启用的公告
+     * 获取所有公告
      * @return 公告列表
      */
-    Result<List<Notice>> getActiveNotices();
+    List<Notice> findAll();
 
     /**
-     * 获取最新的几条公告
-     * @param limit 限制数量
+     * 获取启用的公告（前台首页使用）
      * @return 公告列表
      */
-    Result<List<Notice>> getLatestNotices(int limit);
-
-    /**
-     * 获取所有公告（管理页面用）
-     * @return 公告列表
-     */
-    Result<List<Notice>> getAllNotices();
-
-    /**
-     * 添加公告
-     * @param notice 公告对象
-     * @return 操作结果
-     */
-    Result<String> addNotice(Notice notice);
-
-    /**
-     * 更新公告
-     * @param notice 公告对象
-     * @return 操作结果
-     */
-    Result<String> updateNotice(Notice notice);
+    List<Notice> getActiveNotices();
 
     /**
      * 删除公告
-     * @param id 公告ID
-     * @return 操作结果
+     * @param id
+     * @return
      */
-    Result<String> deleteNotice(Long id);
+    Result<Void> deleteNotice(Long id);
 
     /**
      * 启用/禁用公告
-     * @param id 公告ID
-     * @param isActive 是否启用
-     * @return 操作结果
+     * @param id
+     * @param isActive
+     * @return
      */
-    Result<String> toggleNoticeStatus(Long id, Boolean isActive);
+    Result<Void> toggleNoticeStatus(Long id, Boolean isActive);
 
-} 
+    /**
+     * 获取最新的几条公告
+     * @param limit
+     * @return
+     */
+    List<Notice> getLatestNotices(int limit);
+
+    /**
+     * 根据ID获取公告
+     * @param id
+     * @return
+     */
+    Notice findById(Long id);
+
+    /**
+     * 添加公告
+     * @param notice
+     * @return
+     */
+    Result<Void> addNotice(Notice notice);
+
+    /**
+     * 更新公告
+     * @param notice
+     * @return
+     */
+    Result<Void> updateNotice(Notice notice);
+}
