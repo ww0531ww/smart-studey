@@ -1,7 +1,11 @@
 package com.ww0531ww.smartlearning.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ww0531ww.smartlearning.entity.Question;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.ww0531ww.smartlearning.vo.QuestionQueryVO;
+
+import java.util.List;
 
 /**
  * 题目业务服务接口 - 定义题目相关的业务逻辑
@@ -29,4 +33,43 @@ import com.baomidou.mybatisplus.extension.service.IService;
 public interface QuestionService extends IService<Question> {
 
 
-} 
+    /**
+     * 分页查询题目列表
+     * @param questionPage
+     * @param questionQueryVO
+     */
+    void questionPageQuery(Page<Question> questionPage, QuestionQueryVO questionQueryVO);
+
+    /**
+     * 根据id查询题目
+     * @param id
+     * @return
+     */
+    Question questionQueryById(Long id);
+
+    /**
+     * 添加新题目
+     * @param question
+     */
+    void saveQuestion(Question question);
+
+    /**
+     * 修改题目信息
+     * @param id
+     * @param question
+     */
+    void updateQuestion(Long id, Question question);
+
+    /**
+     * 删除题目
+     * @param id
+     */
+    void deleteQuestion(Long id);
+
+    /**
+     * 获取热门题目
+     * @param size
+     * @return
+     */
+    List<Question> getHotQuestion(Integer size);
+}

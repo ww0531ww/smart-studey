@@ -3,4 +3,51 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ww0531ww.smartlearning.mapper.QuestionMapper">
+
+    <resultMap id = "questionMap" type = "com.ww0531ww.smartlearning.entity.Question">
+        <id property = "id" column = "id" />
+        <!--  非主键列可以省略，需开启自动深层次映射为full  -->
+        <association property = "answer" javaType="com.ww0531ww.smartlearning.entity.QuestionAnswer">
+            <id property="id" column="qa_id" />
+            <!--  同名列question_id，keyword，answer可以省略  -->
+            <result property="createTime" column="qa_create_time" />
+            <result property="updateTime" column="qa_update_time" />
+            <result property="isDeleted" column="qa_is_deleted" />
+        </association>
+        <!--  column表示嵌套查询传递的参数，select表示执行哪一个查询  -->
+        <collection property = "choices" ofType="com.ww0531ww.smartlearning.entity.QuestionChoice"
+            column="id" select="com.ww0531ww.smartlearning.mapper.QuestionChoiceMapper.queryChoiceByQuestionId">
+        </collection>
+    </resultMap>
+    <select id="questionPageQuery" resultMap="questionMap">
+        SELECT
+        q.*,
+        qa.question_id,
+        qa.keywords,
+        qa.answer,
+        qa.id qa_id,
+        qa.create_time qa_create_time,
+        qa.is_deleted qa_is_deteled,
+        qa.update_time qa_update_time
+        FROM
+        questions q
+        JOIN question_answers qa ON q.id = qa.question_id
+        <where>
+            q.is_deleted = 0 AND qa.is_deleted = 0
+            <if test="vo.categoryId != null">
+                AND q.category_id = #{vo.categoryId}
+            </if>
+            <if test="vo.difficulty != null and vo.difficulty != ''">
+                AND q.difficulty = #{vo.difficulty}
+            </if>
+            <if test="vo.type != null and vo.type != ''">
+                AND q.type = #{vo.type}
+            </if>
+            <if test="vo.keyword != null and vo.keyword != ''">
+                AND q.title LIKE CONCAT('%', #{vo.keyword}, '%')
+            </if>
+        </where>
+        ORDER BY
+        q.update_time DESC
+    </select>
 </mapper>

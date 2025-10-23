@@ -21,20 +21,26 @@ spring:
       pool-name: SPHHikariPool # 连接池名称
 
   # 配置JSON序列化和反序列化时的日期时间格式及时区设置
-
-
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss #指定日期时间的格式化模式，用于JSON序列化时将Date对象转换为字符串
     time-zone: GMT+8 #指定时区，用于日期时间的序列化和反序列化处理
 
+  data:
+    redis:
+      database: 1
+      host: 192.168.66.100
+      port: 6379
 
 #用于打印框架生成的sql语句，便于调试
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 自动映射
+    auto-mapping-behavior: full
 #  global-config:
 #    db-config:
 #      logic-delete-field: isDelete
+
 
 minio:
   endpoint: http://192.168.66.100:9000

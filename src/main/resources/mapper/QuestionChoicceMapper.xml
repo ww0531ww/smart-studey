@@ -3,4 +3,12 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ww0531ww.smartlearning.mapper.QuestionChoiceMapper">
+
+    <insert id="insertBatch">
+        insert into question_choices(question_id, is_correct, content, sort, is_deleted)
+        values
+        <foreach collection = "list" separator="," item="choice">
+            (#{choice.questionId}, #{choice.isCorrect}, #{choice.content}, #{choice.sort}, 0)
+        </foreach>
+    </insert>
 </mapper>
