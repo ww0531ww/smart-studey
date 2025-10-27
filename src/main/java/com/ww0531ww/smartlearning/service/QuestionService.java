@@ -3,8 +3,12 @@ package com.ww0531ww.smartlearning.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ww0531ww.smartlearning.entity.Question;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.ww0531ww.smartlearning.vo.AiGenerateRequestVo;
+import com.ww0531ww.smartlearning.vo.QuestionImportVo;
 import com.ww0531ww.smartlearning.vo.QuestionQueryVO;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -72,4 +76,25 @@ public interface QuestionService extends IService<Question> {
      * @return
      */
     List<Question> getHotQuestion(Integer size);
+
+    /**
+     * 预览Excel文件内容（不入库）
+     * @param file
+     * @return
+     */
+    List<QuestionImportVo> previewExcel(MultipartFile file) throws IOException;
+
+    /**
+     * 从Excel文件批量导入题目
+     * @param questions
+     * @return
+     */
+    String batchImportQuestions(List<QuestionImportVo> questions);
+
+    /**
+     * 使用AI生成题目（预览，不入库）
+     * @param request
+     * @return
+     */
+    List<QuestionImportVo> aiGenerateQuestion(AiGenerateRequestVo request) throws InterruptedException;
 }

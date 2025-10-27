@@ -47,3 +47,9 @@ minio:
   access-key: minioadmin
   secret-key: minioadmin
   bucket-name: smart-learning
+
+qwen-api:
+  api-key: sk-c25467a15a9b4d69804cdf6246c1611c
+  model-name: qwen3-max
+  base-url: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+  temperature: 0.3

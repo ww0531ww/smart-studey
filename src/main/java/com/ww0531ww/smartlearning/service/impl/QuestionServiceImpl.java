@@ -1,5 +1,7 @@
 package com.ww0531ww.smartlearning.service.impl;
 
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -11,18 +13,27 @@ import com.ww0531ww.smartlearning.mapper.PaperQuestionMapper;
 import com.ww0531ww.smartlearning.mapper.QuestionAnswerMapper;
 import com.ww0531ww.smartlearning.mapper.QuestionChoiceMapper;
 import com.ww0531ww.smartlearning.mapper.QuestionMapper;
+import com.ww0531ww.smartlearning.service.QWenAiService;
 import com.ww0531ww.smartlearning.service.QuestionService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.ww0531ww.smartlearning.utils.ExcelUtil;
+import com.ww0531ww.smartlearning.vo.AiGenerateRequestVo;
+import com.ww0531ww.smartlearning.vo.QuestionImportVo;
 import com.ww0531ww.smartlearning.vo.QuestionQueryVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.aop.framework.AopContext;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.BeansException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
@@ -42,6 +53,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     private final QuestionAnswerMapper questionAnswerMapper;
     private final QuestionChoiceMapper questionChoiceMapper;
     private final PaperQuestionMapper paperQuestionMapper;
+    private final QWenAiService qWenAiService;
     private final RedisTemplate<String, Object> redisTemplate;
 
     /**
@@ -179,8 +191,129 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             List<Question> add = list(queryWrapper);
             list.addAll(add);
         }
+        // 给每个题目设置答案和选项
         addAnswerAndChoicesToQuestionList(list);
         return list;
+    }
+
+    /**
+     * 预览导入的Excel文件
+     * @param file
+     * @return
+     */
+    @Override
+    public List<QuestionImportVo> previewExcel(MultipartFile file) throws IOException {
+        // 判断文件是否为空
+        if (file.isEmpty()) {
+            throw new RuntimeException("上传文件为空！");
+        }
+        // 判断文件格式
+        String filename = file.getOriginalFilename();
+        if (!filename.endsWith("xlsx") && !filename.endsWith("xls")) {
+            throw new RuntimeException("上传文件格式错误，必须为xlsx或xls格式！");
+        }
+        return ExcelUtil.parseExcel(file);
+    }
+
+    /**
+     * 批量导入题目
+     * @param questions
+     * @return
+     */
+    @Override
+    public String batchImportQuestions(List<QuestionImportVo> questions) {
+        // 判断数据是否为空
+        if (ObjectUtils.isEmpty(questions)) {
+            throw new RuntimeException("批量导入失败，传递数据为空！");
+        }
+        // 记录成功导入题目数量
+        int count = 0;
+        // 遍历需要导入的数据
+        for (QuestionImportVo questionImportVo : questions) {
+            try {
+                // 转换成Question对象
+                Question question = new Question();
+                BeanUtils.copyProperties(questionImportVo, question);
+                // 如果是选择题，将QuestionImportVo中的选项转成QuestionChoice
+                if ("CHOICE".equals(question.getType())) {
+                    List<QuestionChoice> choices = new ArrayList<>(questionImportVo.getChoices().size());
+                    questionImportVo.getChoices().forEach(choice -> {
+                        QuestionChoice questionChoice = new QuestionChoice();
+                        BeanUtils.copyProperties(choice, questionChoice);
+                        choices.add(questionChoice);
+                    });
+                    // 设置到题目中
+                    question.setChoices(choices);
+                }
+                QuestionAnswer answer = new QuestionAnswer();
+                // 如果是判断题，将QuestionImportVo中的答案转成大写
+                if ("JUDGE".equals(question.getType())) {
+                    answer.setAnswer(questionImportVo.getAnswer().toUpperCase());
+                } else {
+                    answer.setAnswer(questionImportVo.getAnswer());
+                }
+                answer.setKeywords(questionImportVo.getKeywords());
+                question.setAnswer(answer);
+                ((QuestionService) AopContext.currentProxy()).saveQuestion(question);
+                count++;
+            } catch (Exception e) {
+                log.error("保存“{}”题目失败！", questionImportVo.getTitle());
+            }
+        }
+        return "批量导入题目成功%s条，一共%s条".formatted(count, questions.size());
+    }
+
+    /**
+     * AI生成题目
+     * @param request
+     * @return
+     */
+    @Override
+    public List<QuestionImportVo> aiGenerateQuestion(AiGenerateRequestVo request) throws InterruptedException {
+        // 根据请求参数生成提示词
+        String prompt = qWenAiService.buildPrompt(request);
+        // 调用大模型生成题目
+        String response = qWenAiService.callLLM(prompt);
+        // 解析大模型返回的JSON数据
+        int start = response.indexOf("```json");
+        int end = response.lastIndexOf("```");
+        // 如果格式正确，则解析
+        if (start != -1 && end != -1 && start < end) {
+            // 获取有效部分
+            String result = response.substring(start + 7, end);
+            // 开始解析
+            JSONObject jsonObject = JSONObject.parseObject(result);
+            List<QuestionImportVo> questionImportVoList = new ArrayList<>();
+            JSONArray questions = jsonObject.getJSONArray("questions");
+            for (int i = 0; i < questions.size(); i++) {
+                QuestionImportVo questionImportVo = new QuestionImportVo();
+                JSONObject object = questions.getJSONObject(i);
+                questionImportVo.setTitle(object.getString("title"));
+                questionImportVo.setType(object.getString("type"));
+                questionImportVo.setMulti(object.getBoolean("multi"));
+                questionImportVo.setCategoryId(request.getCategoryId());
+                questionImportVo.setDifficulty(object.getString("difficulty"));
+                questionImportVo.setScore(object.getInteger("score"));
+                questionImportVo.setAnalysis(object.getString("analysis"));
+                questionImportVo.setAnswer(object.getString("answer"));
+                // 如果是选择题，则将选项转换成QuestionImportVo.ChoiceImportDto的集合
+                if ("CHOICE".equals(questionImportVo.getType())) {
+                    JSONArray choices = object.getJSONArray("choices");
+                    List<QuestionImportVo.ChoiceImportDto> choiceImportDtoList = new ArrayList<>();
+                    for (int j = 0; j < choices.size(); j++) {
+                        QuestionImportVo.ChoiceImportDto choiceImportDto = new QuestionImportVo.ChoiceImportDto();
+                        choiceImportDto.setContent(choices.getJSONObject(j).getString("content"));
+                        choiceImportDto.setIsCorrect(choices.getJSONObject(j).getBoolean("isCorrect"));
+                        choiceImportDto.setSort(choices.getJSONObject(j).getInteger("sort"));
+                        choiceImportDtoList.add(choiceImportDto);
+                    }
+                    questionImportVo.setChoices(choiceImportDtoList);
+                }
+                questionImportVoList.add(questionImportVo);
+            }
+            return questionImportVoList;
+        }
+        throw new RuntimeException("大模型返回数据格式有误，无法解析！具体数据为：%s".formatted(response));
     }
 
     /**
@@ -208,6 +341,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             choice.setId(null);
             choice.setCreateTime(null);
             choice.setUpdateTime(null);
+
             choice.setSort(i.get());
             choice.setQuestionId(question.getId());
             // 判断选项是否为正确答案，如果是，则将选项的字母添加到StringBuilder中
@@ -223,7 +357,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     }
 
     /**
-     * 添加答案和选项到题目列表中
+     * 添加答案和选项到题目列表中（给定题目信息但没有答案和选项时使用）
      * @param questionList
      * @return
      */

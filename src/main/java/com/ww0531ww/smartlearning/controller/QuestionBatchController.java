@@ -2,17 +2,22 @@ package com.ww0531ww.smartlearning.controller;
 
 
 import com.ww0531ww.smartlearning.common.Result;
+import com.ww0531ww.smartlearning.service.QuestionService;
 import com.ww0531ww.smartlearning.vo.AiGenerateRequestVo;
 import com.ww0531ww.smartlearning.vo.QuestionImportVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 /**
@@ -23,9 +28,11 @@ import java.util.List;
 @RestController  // REST控制器，返回JSON数据
 @RequestMapping("/api/questions/batch")  // 题目批量操作API路径前缀
 @CrossOrigin(origins = "*")  // 允许跨域访问
+@RequiredArgsConstructor
 @Tag(name = "题目批量操作", description = "题目批量管理相关操作，包括Excel导入、AI生成题目、批量验证等功能")  // Swagger API分组
 public class QuestionBatchController {
-    
+
+    private final QuestionService questionService;
 
     /**
      * 下载Excel导入模板
@@ -33,8 +40,25 @@ public class QuestionBatchController {
      */
     @GetMapping("/template")  // 处理GET请求
     @Operation(summary = "下载Excel导入模板", description = "下载题目批量导入的Excel模板文件")  // API描述
-    public ResponseEntity<byte[]> downloadTemplate() {
-      return null;
+    public ResponseEntity<byte[]> downloadTemplate() throws IOException {
+        // 获取模版文件输入流
+        try (InputStream inputStream = getClass().getClassLoader().getResourceAsStream("template/template.xlsx")) {
+            // 检查模版文件是否读取到
+            if (inputStream == null) {
+                throw new IOException("模版文件不存在！");
+            }
+            // 读取模版文件字节数组
+            byte[] bytes = inputStream.readAllBytes();
+            // 检查模版文件内容是否为空
+            if (bytes.length == 0) {
+                throw new RuntimeException("模版文件为空！");
+            }
+            // 返回模版文件字节数组，设置响应头为下载文件，设置响应类型为二进制文件
+            return ResponseEntity.ok() // 返回状态码200
+                    .header("Content-Disposition", "attachment;filename=template.xlsx")
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM) // 二进制文件，不确定类型
+                    .body(bytes);
+        }
     }
     
     /**
@@ -45,12 +69,14 @@ public class QuestionBatchController {
     @PostMapping("/preview-excel")  // 处理POST请求
     @Operation(summary = "预览Excel文件内容", description = "解析并预览Excel文件中的题目内容，不会导入到数据库")  // API描述
     public Result<List<QuestionImportVo>> previewExcel(
-            @Parameter(description = "Excel文件，支持.xls和.xlsx格式") @RequestParam("file") MultipartFile file) {
-       return null;
+            @Parameter(description = "Excel文件，支持.xls和.xlsx格式") @RequestParam("file") MultipartFile file) throws IOException {
+        List<QuestionImportVo> questions = questionService.previewExcel(file);
+        log.info("预览Excel文件内容：{}", questions);
+        return Result.success(questions);
     }
     
     /**
-     * 从Excel文件批量导入题目
+     * 从Excel文件批量导入题目 (已废弃)
      * @param file Excel文件
      * @return 导入结果
      */
@@ -69,9 +95,10 @@ public class QuestionBatchController {
     @PostMapping("/ai-generate")  // 处理POST请求
     @Operation(summary = "AI智能生成题目", description = "使用AI技术根据指定主题和要求智能生成题目，支持预览后再决定是否导入")  // API描述
     public Result<List<QuestionImportVo>> generateQuestionsByAi(
-            @RequestBody @Validated AiGenerateRequestVo request) {
-
-       return Result.error("AI生成题目失败");
+            @RequestBody @Validated AiGenerateRequestVo request) throws InterruptedException {
+        List<QuestionImportVo> questions = questionService.aiGenerateQuestion(request);
+        log.info("AI生成题目：{}", questions);
+        return Result.success(questions);
     }
     
     /**
@@ -82,9 +109,9 @@ public class QuestionBatchController {
     @PostMapping("/import-questions")  // 处理POST请求
     @Operation(summary = "批量导入题目", description = "将题目列表批量导入到数据库，支持Excel解析后的导入或AI生成后的确认导入")  // API描述
     public Result<String> importQuestions(@RequestBody List<QuestionImportVo> questions) {
-
-       return Result.error("批量导入题目失败!" );
-
+        String result = questionService.batchImportQuestions(questions);
+        log.info(result);
+        return Result.success(result, "批量导入成功！");
     }
     
     /**

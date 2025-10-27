@@ -17,7 +17,7 @@ import java.util.Map;
  */
 public interface QuestionMapper extends BaseMapper<Question> {
 
-    // 查询分类列表（包含题目数量）
+    // 查询分类题目数量
     @Select("select category_id,count(id) count from questions where is_deleted = 0 group by category_id")
     List<Map<String, Long>> findCategoryQuestionCount();
 
