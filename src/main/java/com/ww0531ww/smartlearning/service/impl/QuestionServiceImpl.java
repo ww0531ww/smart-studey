@@ -361,7 +361,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      * @param questionList
      * @return
      */
-    private void addAnswerAndChoicesToQuestionList(List<Question> questionList) {
+    public void addAnswerAndChoicesToQuestionList(List<Question> questionList) {
         // 获取题目ID列表
         List<Long> ids = questionList.stream().map(Question::getId).toList();
         // 根据题目ID列表查询答案

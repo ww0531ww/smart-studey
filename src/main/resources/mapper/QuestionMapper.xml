@@ -19,6 +19,7 @@
             column="id" select="com.ww0531ww.smartlearning.mapper.QuestionChoiceMapper.queryChoiceByQuestionId">
         </collection>
     </resultMap>
+
     <select id="questionPageQuery" resultMap="questionMap">
         SELECT
         q.*,
@@ -49,5 +50,31 @@
         </where>
         ORDER BY
         q.update_time DESC
+    </select>
+
+    <resultMap id = "findQuestionsByPaperIdMap" type = "com.ww0531ww.smartlearning.entity.Question">
+        <id column="id" property="id" />
+        <association property = "answer" javaType="com.ww0531ww.smartlearning.entity.QuestionAnswer">
+            <id column="qa_id" property="id" />
+            <result column="qa_question_id" property="questionId" />
+            <result column="qa_create_time" property="createTime" />
+            <result column="qa_update_time" property="updateTime" />
+        </association>
+        <collection property = "choices" ofType="com.ww0531ww.smartlearning.entity.QuestionChoice" notNullColumn="qc_id">
+            <id column="qc_id" property="id" />
+            <result column="qc_question_id" property="questionId" />
+            <result column="qc_create_time" property="createTime" />
+            <result column="qc_update_time" property="updateTime" />
+        </collection>
+    </resultMap>
+
+    <select id="findQuestionsByPaperId" resultMap="findQuestionsByPaperIdMap">
+        select pq.score paper_score,q.*,qa.id qa_id,qa.question_id qa_question_id,qa.answer,qa.keywords,qa.create_time qa_create_time,qa.update_time qa_qupdate_time,qc.id qc_id,qc.question_id qc_question_id,qc.content,qc.is_correct,qc.sort,qc.create_time qc_create_time,qc.update_time qc_update_time
+        from paper_question pq
+        join questions q on pq.question_id = q.id
+        join question_answers qa on q.id = qa.question_id
+        left join question_choices qc on q.id = qc.question_id and qc.is_deleted = 0
+        where pq.paper_id = #{paperId} and pq.is_deleted = 0 and q.is_deleted = 0 and qa.is_deleted = 0
+        order by qc.sort;
     </select>
 </mapper>

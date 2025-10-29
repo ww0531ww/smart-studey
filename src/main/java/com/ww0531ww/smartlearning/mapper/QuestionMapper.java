@@ -23,4 +23,7 @@ public interface QuestionMapper extends BaseMapper<Question> {
 
     // 分页查询题目
     IPage<Question> questionPageQuery(IPage<Question> page, @Param("vo") QuestionQueryVO questionQueryVO);
+
+    // 根据试卷ID查询题目（查询试卷详情使用）
+    List<Question> findQuestionsByPaperId(Integer paperId);
 } 
