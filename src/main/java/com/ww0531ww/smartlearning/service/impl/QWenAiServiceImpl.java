@@ -1,6 +1,7 @@
 package com.ww0531ww.smartlearning.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
+import com.ww0531ww.smartlearning.entity.Question;
 import com.ww0531ww.smartlearning.properties.QWenApiProperties;
 import com.ww0531ww.smartlearning.service.QWenAiService;
 import com.ww0531ww.smartlearning.vo.AiGenerateRequestVo;
@@ -186,5 +187,77 @@ public class QWenAiServiceImpl implements QWenAiService {
         }
         // 让编译器不报错
         throw new RuntimeException("业务逻辑有误！");
+    }
+
+    /**
+     * 构建判卷提示
+     */
+    @Override
+    public String buildGradingPrompt(Question question, String userAnswer, Integer maxScore) {
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("你是一名专业的考试阅卷老师，请对以下题目进行判卷：\n\n");
+
+        prompt.append("【题目信息】\n");
+        prompt.append("题型：").append(getQuestionTypeText(question.getType())).append("\n");
+        prompt.append("题目：").append(question.getTitle()).append("\n");
+        prompt.append("标准答案：").append(question.getAnswer().getAnswer()).append("\n");
+        prompt.append("满分：").append(maxScore).append("分\n\n");
+
+        prompt.append("【学生答案】\n");
+        prompt.append(userAnswer.trim().isEmpty() ? "（未作答）" : userAnswer).append("\n\n");
+
+        prompt.append("【判卷要求】\n");
+        if ("CHOICE".equals(question.getType()) || "JUDGE".equals(question.getType())) {
+            prompt.append("- 客观题：答案完全正确得满分，答案错误得0分\n");
+        } else if ("TEXT".equals(question.getType())) {
+            prompt.append("- 主观题：根据答案的准确性、完整性、逻辑性进行评分\n");
+            prompt.append("- 答案要点正确且完整：80-100%分数\n");
+            prompt.append("- 答案基本正确但不够完整：60-80%分数\n");
+            prompt.append("- 答案部分正确：30-60%分数\n");
+            prompt.append("- 答案完全错误或未作答：0分\n");
+        }
+
+        prompt.append("\n请按以下JSON格式返回判卷结果：\n");
+        prompt.append("{\n");
+        prompt.append("  \"score\": 实际得分(整数),\n");
+        prompt.append("  \"feedback\": \"具体的评价反馈(50字以内)\",\n");
+        prompt.append("  \"reason\": \"扣分原因或得分依据(30字以内)\"\n");
+        prompt.append("}");
+
+        return prompt.toString();
+    }
+
+
+    /**
+     * 构建点评提示
+     */
+    @Override
+    public String buildSummaryPrompt(Integer totalScore, Integer maxScore, Integer questionCount, Integer correctCount) {
+        double percentage = (double) totalScore / maxScore * 100;
+
+        return "你是一名资深的教育专家，请为学生的考试表现提供专业的总评和学习建议：\n\n" +
+                "【考试成绩】\n" +
+                "总得分：" + totalScore + "/" + maxScore + "分\n" +
+                "得分率：" + String.format("%.1f", percentage) + "%\n" +
+                "题目总数：" + questionCount + "道\n" +
+                "答对题数：" + correctCount + "道\n\n" +
+                "【要求】\n" +
+                "请提供一份150字左右的考试总评，包括：\n" +
+                "1. 对本次考试表现的客观评价\n" +
+                "2. 指出优势和不足之处\n" +
+                "3. 提供具体的学习建议和改进方向\n" +
+                "4. 给予鼓励和激励\n\n" +
+                "请直接返回总评内容，无需特殊格式：";
+    }
+
+    /**
+     * 获取题目类型文本
+     */
+    private String getQuestionTypeText(String type) {
+        Map<String, String> typeMap = new HashMap<>();
+        typeMap.put("CHOICE", "选择题");
+        typeMap.put("JUDGE", "判断题");
+        typeMap.put("TEXT", "简答题");
+        return typeMap.getOrDefault(type, "未知题型");
     }
 }

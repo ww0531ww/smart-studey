@@ -1,6 +1,7 @@
 package com.ww0531ww.smartlearning.service;
 
 
+import com.ww0531ww.smartlearning.entity.Question;
 import com.ww0531ww.smartlearning.vo.AiGenerateRequestVo;
 
 /**
@@ -22,4 +23,23 @@ public interface QWenAiService {
      * @return
      */
     String callLLM(String prompt) throws InterruptedException;
+
+    /**
+     * 构建智能批改的提示词
+     * @param question
+     * @param userAnswer
+     * @param maxScore
+     * @return
+     */
+    String buildGradingPrompt(Question question, String userAnswer, Integer maxScore);
+
+    /**
+     * 构建智能点评的提示词
+     * @param totalScore
+     * @param maxScore
+     * @param questionCount
+     * @param correctCount
+     * @return
+     */
+    String buildSummaryPrompt(Integer totalScore, Integer maxScore, Integer questionCount, Integer correctCount);
 } 

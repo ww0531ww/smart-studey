@@ -163,7 +163,7 @@ public class QuestionController {
 
     /**
      * 获取热门题目 - 首页展示推荐题目
-     * @param size 返回题目数量，默认5条
+     * @param size 返回题目数量，默认6条
      * @return 热门题目列表
      */
     @GetMapping("/popular")  // 处理GET请求
