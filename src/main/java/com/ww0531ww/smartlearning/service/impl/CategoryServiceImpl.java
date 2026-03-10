@@ -61,6 +61,7 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
         for (Category category : list) {
             category.setCount(collect.getOrDefault(category.getId(), 0L));
         }
+        // 按照父分类ID进行分组
         Map<Long, List<Category>> groupByParentId = list.stream().collect(Collectors.groupingBy(Category::getParentId));
         List<Category> topList = list.stream().
                 filter(category -> category.getParentId() == 0).toList();

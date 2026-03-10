@@ -175,35 +175,20 @@ public class ExamServiceImpl extends ServiceImpl<ExamRecordMapper, ExamRecord> i
             try {
                 // 非简答题
                 if (!"TEXT".equals(question.getType())) {
-                    // 如果是多选题
-                    if ("CHOICE".equals(question.getType()) && question.getMulti() == true) {
-                        // 完全正确
-                        if (answer.equalsIgnoreCase(userAnswer)) {
-                            answerRecord.setIsCorrect(1);
-                            answerRecord.setScore(question.getPaperScore().intValue());
-                        }
-                        // 部分正确
-                        else if (answer.contains(userAnswer)) {
-                            answerRecord.setIsCorrect(2);
-                            answerRecord.setScore(question.getPaperScore().intValue() / 2);
-                        }
-                        // 错误
-                        else {
-                            answerRecord.setIsCorrect(0);
-                            answerRecord.setScore(0);
-                        }
-                    // 单选题或简答题
-                    } else {
-                        // 正确
-                        if (answer.equalsIgnoreCase(userAnswer)) {
-                            answerRecord.setIsCorrect(1);
-                            answerRecord.setScore(question.getPaperScore().intValue());
-                        }
-                        // 错误
-                        else {
-                            answerRecord.setIsCorrect(0);
-                            answerRecord.setScore(0);
-                        }
+                    // 答案完全正确
+                    if (answer.equals(userAnswer)) {
+                        answerRecord.setIsCorrect(1);
+                        answerRecord.setScore(question.getPaperScore().intValue());
+                    }
+                    // 题目是多选题并且部分正确
+                    else if (question.getMulti() == true && answer.contains(userAnswer)) {
+                        answerRecord.setIsCorrect(2);
+                        answerRecord.setScore(question.getPaperScore().intValue() / 2);
+                    }
+                    // 答案错误
+                    else {
+                        answerRecord.setIsCorrect(0);
+                        answerRecord.setScore(0);
                     }
                     // 简答题
                 } else {
